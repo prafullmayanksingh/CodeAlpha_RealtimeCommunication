@@ -1,0 +1,24 @@
+{
+  "name": "codealpha-realtime-communication",
+  "version": "1.0.0",
+  "description": "StudioRoom — Real-Time WebRTC Video Conferencing, Screen Sharing, Collaborative Whiteboard & AES-GCM Encrypted File/Chat Sharing. Zero external dependencies.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "webrtc",
+    "video-conferencing",
+    "whiteboard",
+    "encryption",
+    "websockets",
+    "zero-dependency",
+    "codealpha"
+  ],
+  "author": "CodeAlpha Intern",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

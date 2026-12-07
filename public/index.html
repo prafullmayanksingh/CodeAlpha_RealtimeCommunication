@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudioRoom — Live Video, Whiteboard &amp; Encrypted Collaboration</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <!-- =====================================================================
+       1. AUTHENTICATION SCREEN
+       ===================================================================== -->
+  <section class="auth-view hidden" id="authView">
+    <div class="auth-panel">
+      <div class="brand-header">
+        <span class="brand-badge">SR</span>
+        <div>
+          <h1>StudioRoom</h1>
+          <p>Peer-to-peer WebRTC meetings, live whiteboard &amp; AES-256 encrypted rooms</p>
+        </div>
+      </div>
+
+      <div class="tab-switch">
+        <button type="button" class="tab-btn active" data-auth-tab="login">Sign In</button>
+        <button type="button" class="tab-btn" data-auth-tab="register">Create Account</button>
+      </div>
+
+      <form id="authForm" class="form-stack" novalidate>
+        <div class="error-banner hidden" id="authError"></div>
+
+        <div class="field hidden" id="regNameGroup">
+          <label for="regDisplayName">Full Name</label>
+          <input type="text" id="regDisplayName" placeholder="e.g. Pranav Joshi" maxlength="50" />
+        </div>
+
+        <div class="field-two hidden" id="regMetaGroup">
+          <div class="field">
+            <label for="regUsername">Username</label>
+            <input type="text" id="regUsername" placeholder="pranav_joshi" maxlength="24" />
+          </div>
+          <div class="field">
+            <label for="regTitle">Role / Department</label>
+            <input type="text" id="regTitle" placeholder="CS Final Year" maxlength="40" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="authIdentifier" id="authIdLabel">Username or Email</label>
+          <input type="text" id="authIdentifier" placeholder="arjun_patel or arjun@example.com" required />
+        </div>
+
+        <div class="field">
+          <label for="authPassword">Password</label>
+          <input type="password" id="authPassword" placeholder="Minimum 6 characters" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" id="authSubmitBtn">Continue to Lobby</button>
+      </form>
+
+      <div class="quick-demo">
+        <span class="caption-label">Instant demo sign-in (test multi-user in 2 browser tabs):</span>
+        <div class="demo-row">
+          <button type="button" class="demo-card" data-demo="arjun_patel">
+            <strong>Arjun Patel</strong>
+            <span>Systems Architect</span>
+          </button>
+          <button type="button" class="demo-card" data-demo="riya_deshmukh">
+            <strong>Riya Deshmukh</strong>
+            <span>Frontend Lead</span>
+          </button>
+          <button type="button" class="demo-card" data-demo="ishaan_verma">
+            <strong>Ishaan Verma</strong>
+            <span>Security Engineer</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       2. LOBBY & ROOM DIRECTORY VIEW
+       ===================================================================== -->
+  <section class="lobby-view hidden" id="lobbyView">
+    <header class="lobby-header">
+      <div class="lobby-header-inner">
+        <div class="brand-inline">
+          <span class="brand-badge badge-sm">SR</span>
+          <strong>StudioRoom</strong>
+          <span class="tag-pill">WebRTC + AES-256-GCM</span>
+        </div>
+
+        <div class="lobby-user-bar" id="lobbyUserBar"></div>
+      </div>
+    </header>
+
+    <main class="lobby-main">
+      <div class="lobby-grid">
+        <!-- Left Column: Join by Code / Create Room -->
+        <div class="lobby-actions-col">
+          <div class="surface-card">
+            <h2>Join a Meeting Room</h2>
+            <p class="muted-text">Enter a room code and optional shared passphrase for end-to-end encrypted chat &amp; file transfer.</p>
+
+            <form id="quickJoinForm" class="form-stack" style="margin-top:14px;">
+              <div class="field">
+                <label for="joinRoomCodeInput">Room Code</label>
+                <input type="text" id="joinRoomCodeInput" placeholder="e.g. eng-sync-101" required />
+              </div>
+              <div class="field">
+                <label for="joinPassphraseInput">Encryption Passphrase (AES-256-GCM)</label>
+                <input type="password" id="joinPassphraseInput" value="codealpha-secure-key" placeholder="Shared room key for E2EE chat & files" />
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">Join Room Now</button>
+            </form>
+          </div>
+
+          <div class="surface-card" style="margin-top:18px;">
+            <h2>Schedule / Create New Room</h2>
+            <form id="createRoomForm" class="form-stack" style="margin-top:12px;">
+              <div class="field">
+                <label for="newRoomName">Room Title</label>
+                <input type="text" id="newRoomName" placeholder="e.g. Sprint Demo & Architecture Review" maxlength="80" required />
+              </div>
+              <div class="field">
+                <label for="newRoomTopic">Agenda / Topic</label>
+                <input type="text" id="newRoomTopic" placeholder="Optional short agenda..." maxlength="180" />
+              </div>
+              <button type="submit" class="btn btn-outline btn-block">+ Create &amp; Launch Room</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right Column: Active Rooms Directory -->
+        <div class="lobby-rooms-col">
+          <div class="section-head-row">
+            <h2>Available Collaboration Rooms</h2>
+            <button type="button" class="btn btn-quiet btn-sm" id="refreshRoomsBtn">Refresh</button>
+          </div>
+          <div class="rooms-list" id="roomsList"></div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- =====================================================================
+       3. ACTIVE CONFERENCE STUDIO VIEW (Video + Screen + Whiteboard + Chat/Files)
+       ===================================================================== -->
+  <section class="studio-view hidden" id="studioView">
+    <!-- Studio Top Bar -->
+    <header class="studio-topbar">
+      <div class="studio-room-meta">
+        <span class="brand-badge badge-sm">SR</span>
+        <div>
+          <div class="room-title-line">
+            <strong id="studioRoomName">Room Name</strong>
+            <button type="button" class="room-code-btn" id="copyRoomCodeBtn" title="Click to copy room code">
+              <span id="studioRoomCode">eng-sync-101</span>
+            </button>
+          </div>
+          <span class="encryption-indicator" id="encryptionStatusBadge">
+            &#128274; E2EE AES-256-GCM Active
+          </span>
+        </div>
+      </div>
+
+      <!-- Center Workspace Mode Switcher: Video Grid vs Split Stage vs Whiteboard -->
+      <div class="stage-mode-switcher" role="tablist" aria-label="Stage layout">
+        <button type="button" class="stage-mode-btn active" data-stage="grid">Video Grid</button>
+        <button type="button" class="stage-mode-btn" data-stage="split">Video + Whiteboard</button>
+        <button type="button" class="stage-mode-btn" data-stage="board">Full Whiteboard</button>
+      </div>
+
+      <div class="studio-right-meta">
+        <span class="participant-counter" id="participantCounter">1 in room</span>
+        <span class="call-timer" id="callTimer">00:00</span>
+      </div>
+    </header>
+
+    <!-- Studio Center Body -->
+    <div class="studio-body">
+      <!-- Stage Container (Video Grid + Collaborative Canvas) -->
+      <div class="stage-area mode-grid" id="stageArea">
+        <!-- Multi-User WebRTC Video Grid -->
+        <div class="video-grid" id="videoGrid">
+          <!-- Local Video Tile -->
+          <div class="video-tile" id="localVideoTile">
+            <video id="localVideo" autoplay playsinline muted></video>
+            <div class="avatar-fallback hidden" id="localAvatarFallback"></div>
+            <div class="tile-overlay">
+              <span class="tile-name" id="localTileName">You</span>
+              <div class="tile-badges">
+                <span class="tile-badge hidden" id="localScreenBadge">Screen</span>
+                <span class="tile-badge muted-mic hidden" id="localMicMutedBadge">Muted</span>
+                <span class="tile-badge hand-up hidden" id="localHandBadge">&#9995;</span>
+              </div>
+            </div>
+          </div>
+          <!-- Remote peer tiles injected dynamically -->
+        </div>
+
+        <!-- Live Collaborative HTML5 Whiteboard -->
+        <div class="whiteboard-panel hidden" id="whiteboardPanel">
+          <div class="wb-toolbar">
+            <div class="wb-tools-group">
+              <button type="button" class="wb-tool active" data-tool="pen" title="Freehand Pen">Pen</button>
+              <button type="button" class="wb-tool" data-tool="line" title="Straight Line">Line</button>
+              <button type="button" class="wb-tool" data-tool="rect" title="Rectangle Box">Box</button>
+              <button type="button" class="wb-tool" data-tool="eraser" title="Eraser">Eraser</button>
+            </div>
+
+            <div class="wb-colors-group" id="wbColors">
+              <button type="button" class="wb-swatch active" data-color="#1E201D" style="background:#1E201D" aria-label="Charcoal"></button>
+              <button type="button" class="wb-swatch" data-color="#244C40" style="background:#244C40" aria-label="Forest"></button>
+              <button type="button" class="wb-swatch" data-color="#234E70" style="background:#234E70" aria-label="Cobalt"></button>
+              <button type="button" class="wb-swatch" data-color="#A63A28" style="background:#A63A28" aria-label="Brick Red"></button>
+              <button type="button" class="wb-swatch" data-color="#B06D19" style="background:#B06D19" aria-label="Ochre"></button>
+            </div>
+
+            <div class="wb-size-group">
+              <label for="wbSizeSelect" class="sr-only">Stroke width</label>
+              <select id="wbSizeSelect" class="wb-select">
+                <option value="2">Thin (2px)</option>
+                <option value="4" selected>Medium (4px)</option>
+                <option value="8">Bold (8px)</option>
+              </select>
+              <button type="button" class="wb-action-btn" id="wbDownloadBtn" title="Save board as PNG">Export PNG</button>
+              <button type="button" class="wb-action-btn danger" id="wbClearBtn" title="Clear board for all">Clear</button>
+            </div>
+          </div>
+
+          <div class="wb-canvas-wrap" id="wbCanvasWrap">
+            <canvas id="whiteboardCanvas" width="1280" height="760"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Collaboration Drawer: Chat, Encrypted File Sharing & Participants -->
+      <aside class="collab-sidebar" id="collabSidebar">
+        <div class="collab-tabs">
+          <button type="button" class="collab-tab active" data-side-tab="chat">Chat</button>
+          <button type="button" class="collab-tab" data-side-tab="files">Files <span class="tab-count" id="filesTabCount">0</span></button>
+          <button type="button" class="collab-tab" data-side-tab="people">People</button>
+        </div>
+
+        <!-- Tab 1: Encrypted Room Chat -->
+        <div class="collab-pane" id="pane-chat">
+          <div class="e2ee-key-bar">
+            <label for="roomSecretInput">Room AES Key:</label>
+            <input type="password" id="roomSecretInput" value="codealpha-secure-key" title="Participants with matching passphrase decrypt messages & files locally" />
+          </div>
+
+          <div class="chat-messages" id="chatMessagesList">
+            <div class="system-note">
+              Messages &amp; files are encrypted in your browser with <strong>Web Crypto AES-256-GCM</strong> before leaving your device.
+            </div>
+          </div>
+
+          <form id="chatForm" class="chat-input-bar">
+            <input type="text" id="chatInput" placeholder="Send encrypted message..." maxlength="800" autocomplete="off" />
+            <button type="submit" class="btn btn-primary btn-sm">Send</button>
+          </form>
+        </div>
+
+        <!-- Tab 2: Encrypted File Sharing -->
+        <div class="collab-pane hidden" id="pane-files">
+          <div class="file-upload-box">
+            <p class="muted-small">Share documents, code, or images (up to 2.5 MB). Encrypted end-to-end with the room AES key.</p>
+            <label class="file-drop-btn" for="fileShareInput">
+              <span>+ Choose File to Encrypt &amp; Share</span>
+              <input type="file" id="fileShareInput" class="hidden" />
+            </label>
+          </div>
+          <div class="shared-files-list" id="sharedFilesList">
+            <p class="empty-pane-hint">No files shared in this session yet.</p>
+          </div>
+        </div>
+
+        <!-- Tab 3: Live Participants Roster -->
+        <div class="collab-pane hidden" id="pane-people">
+          <div class="people-list" id="peopleRosterList"></div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Studio Media Controls Dock -->
+    <footer class="studio-dock">
+      <div class="dock-controls">
+        <button type="button" class="dock-btn active" id="toggleMicBtn" title="Toggle Microphone">
+          <span class="dock-label" id="micBtnLabel">Mic On</span>
+        </button>
+
+        <button type="button" class="dock-btn active" id="toggleCamBtn" title="Toggle Camera">
+          <span class="dock-label" id="camBtnLabel">Cam On</span>
+        </button>
+
+        <button type="button" class="dock-btn" id="toggleScreenBtn" title="Share Screen">
+          <span class="dock-label" id="screenBtnLabel">Share Screen</span>
+        </button>
+
+        <button type="button" class="dock-btn" id="toggleBoardQuickBtn" title="Toggle Collaborative Whiteboard">
+          <span class="dock-label">Whiteboard</span>
+        </button>
+
+        <button type="button" class="dock-btn" id="toggleHandBtn" title="Raise or Lower Hand">
+          <span class="dock-label" id="handBtnLabel">Raise Hand</span>
+        </button>
+
+        <button type="button" class="dock-btn" id="toggleSidebarBtn" title="Show/Hide Side Panel">
+          <span class="dock-label">Side Panel</span>
+        </button>
+
+        <button type="button" class="dock-btn leave-btn" id="leaveRoomBtn" title="Leave Meeting">
+          <span class="dock-label">Leave Room</span>
+        </button>
+      </div>
+    </footer>
+  </section>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
